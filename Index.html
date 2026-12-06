@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mines Prediction Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =========================
+       THEME VARIABLES
+    ========================= */
+    :root {
+      --font-main: 'Outfit', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Dark Mode (Default) */
+      --bg-gradient-1: #070b19;
+      --bg-gradient-2: #0f172a;
+      --bg-gradient-3: #131b3a;
+
+      --glass-bg: rgba(17, 25, 48, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.06);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --input-bg: rgba(9, 13, 28, 0.72);
+      --input-border: rgba(148, 163, 184, 0.25);
+
+      --tile-bg: rgba(30, 41, 59, 0.65);
+      --tile-border: rgba(148, 163, 184, 0.18);
+      --tile-hover: rgba(51, 65, 85, 0.85);
+
+      --accent-primary: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+
+      --safe-bg: rgba(16, 185, 129, 0.22);
+      --safe-border: #10b981;
+      --safe-glow: rgba(16, 185, 129, 0.65);
+
+      --mine-bg: rgba(239, 68, 68, 0.2);
+      --mine-border: #ef4444;
+      --mine-glow: rgba(239, 68, 68, 0.5);
+
+      --card-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.65),
+                     0 0 35px rgba(56, 189, 248, 0.12);
+      --grid-shadow: 0 12px 35px rgba(0, 0, 0, 0.45),
+                     0 0 25px rgba(56, 189, 248, 0.14);
+      --particle-color: 56, 189, 248;
+    }
+
+    [data-theme="light"] {
+      --bg-gradient-1: #e0f2fe;
+      --bg-gradient-2: #f1f5f9;
+      --bg-gradient-3: #e0e7ff;
+
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(15, 23, 42, 0.1);
+      --glass-highlight: rgba(255, 255, 255, 0.8);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --input-bg: rgba(255, 255, 255, 0.88);
+      --input-border: rgba(15, 23, 42, 0.16);
+
+      --tile-bg: rgba(241, 245, 249, 0.9);
+      --tile-border: rgba(15, 23, 42, 0.12);
+      --tile-hover: rgba(226, 232, 240, 0.95);
+
+      --accent-primary: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.28);
+
+      --safe-bg: rgba(16, 185, 129, 0.2);
+      --safe-border: #059669;
+      --safe-glow: rgba(16, 185, 129, 0.45);
+
+      --mine-bg: rgba(239, 68, 68, 0.16);
+      --mine-border: #dc2626;
+      --mine-glow: rgba(239, 68, 68, 0.35);
+
+      --card-shadow: 0 20px 50px -15px rgba(15, 23, 42, 0.16),
+                     0 0 30px rgba(56, 189, 248, 0.15);
+      --grid-shadow: 0 10px 28px rgba(15, 23, 42, 0.1),
+                     0 0 22px rgba(2, 132, 199, 0.12);
+      --particle-color: 2, 132, 199;
+    }
+
+    /* =========================
+       RESET & ANIMATED BG
+    ========================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      background: linear-gradient(
+        -45deg,
+        var(--bg-gradient-1),
+        var(--bg-gradient-2),
+        var(--bg-gradient-3),
+        var(--bg-gradient-1)
+      );
+      background-size: 350% 350%;
+      animation: gradientShift 16s ease infinite;
+      transition: color 0.35s ease, background 0.35s ease;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =========================
+       MAIN CONTAINER (GLASS CARD)
+    ========================= */
+    .app-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 490px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      padding: 26px 24px 22px;
+      box-shadow: var(--card-shadow);
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    /* =========================
+       TOP BAR & PLATFORM BANNER
+    ========================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--glass-highlight);
+      border: 1px solid var(--glass-border);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      box-shadow: 0 0 16px var(--accent-glow);
+      transition: transform 0.25s ease, box-shadow 0.3s ease;
+    }
+
+    .platform-badge .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulseDot 1.8s infinite;
+    }
+
+    .platform-badge .platform-name {
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    .theme-toggle {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-highlight);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px var(--accent-glow);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.92);
+    }
+
+    .header-title {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header-title h1 {
+      font-size: clamp(1.5rem, 4.5vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--accent-primary) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-title p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* =========================
+       CONTROLS (PLATFORM & SEED)
+    ========================= */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding-left: 2px;
+    }
+
+    .custom-select,
+    .seed-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      font-size: 0.96rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .seed-input {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+    }
+
+    .custom-select:focus,
+    .seed-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .custom-select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    [data-theme="light"] .custom-select option {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    /* =========================
+       ACTION BUTTONS
+    ========================= */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-family: var(--font-main);
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.25s ease,
+                  filter 0.25s ease;
+      user-select: none;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-predict {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-predict:hover {
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.5);
+      filter: brightness(1.06);
+    }
+
+    .btn-reset {
+      background: var(--glass-highlight);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+    }
+
+    .btn-reset:hover {
+      background: var(--tile-hover);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+
+    /* =========================
+       5x5 MINES GRID
+    ========================= */
+    .grid-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .mines-grid {
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 10px;
+      padding: 14px;
+      border-radius: 22px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--grid-shadow);
+      transition: box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    .mines-grid.active-glow {
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.2), var(--grid-shadow);
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 13px;
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.25rem, 4.8vw, 1.65rem);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background 0.35s ease,
+                  border-color 0.35s ease,
+                  box-shadow 0.35s ease;
+    }
+
+    .tile::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      opacity: 0.22;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .tile:hover {
+      transform: translateY(-2px) scale(1.04);
+      background: var(--tile-hover);
+    }
+
+    .tile:active {
+      transform: scale(0.92);
+    }
+
+    /* Revealed states */
+    .tile.revealed::before {
+      display: none;
+    }
+
+    .tile .tile-icon {
+      display: inline-block;
+      opacity: 0;
+      transform: scale(0.4);
+    }
+
+    .tile.revealed .tile-icon {
+      animation: popReveal 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popReveal {
+      0% {
+        opacity: 0;
+        transform: scale(0.35) rotate(-12deg);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.16) rotate(4deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    /* 5 Safe Mines (💎) */
+    .tile.safe {
+      background: var(--safe-bg);
+      border-color: var(--safe-border);
+      box-shadow: 0 0 18px var(--safe-glow), inset 0 0 12px rgba(16, 185, 129, 0.28);
+      animation: safePulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes safePulse {
+      0%, 100% {
+        box-shadow: 0 0 14px var(--safe-glow), inset 0 0 10px rgba(16, 185, 129, 0.24);
+      }
+      50% {
+        box-shadow: 0 0 26px var(--safe-glow), inset 0 0 16px rgba(16, 185, 129, 0.45);
+      }
+    }
+
+    /* 20 Unsafe Mines (💥) */
+    .tile.unsafe {
+      background: var(--mine-bg);
+      border-color: var(--mine-border);
+      box-shadow: 0 0 14px var(--mine-glow), inset 0 0 10px rgba(239, 68, 68, 0.2);
+    }
+
+    .grid-status {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .grid-status strong.safe-txt { color: #10b981; }
+    .grid-status strong.mine-txt { color: #ef4444; }
+
+    /* =========================
+       JOIN BUTTONS
+    ========================= */
+    .join-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .btn-telegram {
+      background: linear-gradient(135deg, #0088cc, #38bdf8);
+      color: #ffffff;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(0, 136, 204, 0.35);
+    }
+
+    .btn-telegram:hover {
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.55);
+      transform: translateY(-3px) scale(1.02);
+    }
+
+    .btn-youtube {
+      background: linear-gradient(135deg, #ff0000, #dc2626);
+      color: #ffffff;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.35);
+    }
+
+    .btn-youtube:hover {
+      box-shadow: 0 10px 28px rgba(239, 68, 68, 0.55);
+      transform: translateY(-3px) scale(1.02);
+    }
+
+    .btn svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    /* =========================
+       FOOTER
+    ========================= */
+    .footer {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding-top: 12px;
+      border-top: 1px solid var(--glass-border);
+      letter-spacing: 0.02em;
+    }
+
+    /* =========================
+       RESPONSIVE BREAKPOINTS
+    ========================= */
+    @media (max-width: 480px) {
+      .app-wrapper {
+        padding: 20px 16px 18px;
+        border-radius: 22px;
+      }
+
+      .mines-grid {
+        gap: 7px;
+        padding: 10px;
+        border-radius: 18px;
+      }
+
+      .tile {
+        border-radius: 10px;
+      }
+
+      .action-row,
+      .join-section {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Particle Background -->
+  <canvas id="particleCanvas"></canvas>
+
+  <main class="app-wrapper">
+    <!-- Top Bar: Dynamic Platform Display + Light/Dark Toggle -->
+    <div class="top-bar">
+      <div class="platform-badge" aria-live="polite">
+        <span class="status-dot"></span>
+        <span>Platform: <span class="platform-name" id="activePlatformLabel">Stake</span></span>
+      </div>
+
+      <button
+        type="button"
+        class="theme-toggle"
+        id="themeToggleBtn"
+        aria-label="Toggle Light/Dark Mode"
+        title="Toggle Light/Dark Mode"
+      >
+        🌙
+      </button>
+    </div>
+
+    <!-- Header -->
+    <header class="header-title">
+      <h1>💣 Mines Prediction Tool</h1>
+      <p>5 Safe Gems (💎) &bull; 20 Mines (💥)</p>
+    </header>
+
+    <!-- Controls -->
+    <section class="controls-grid">
+      <div class="field-group">
+        <label for="platformSelect">Game Platform</label>
+        <select id="platformSelect" class="custom-select">
+          <option value="Stake">Stake</option>
+          <option value="1win">1win</option>
+          <option value="Tashan win">Tashan win</option>
+          <option value="Bet365">Bet365</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="seedInput">Enter Your Seeds</label>
+        <input
+          type="text"
+          id="seedInput"
+          class="seed-input"
+          placeholder="Enter seed (or leave blank for random)..."
+          autocomplete="off"
+        />
+      </div>
+    </section>
+
+    <!-- Predict & Reset Buttons -->
+    <div class="action-row">
+      <button type="button" id="predictBtn" class="btn btn-predict">
+        <span>✨ Predict Mines</span>
+      </button>
+      <button type="button" id="resetBtn" class="btn btn-reset">
+        <span>🔄 Reset Grid</span>
+      </button>
+    </div>
+
+    <!-- 5x5 Grid System -->
+    <section class="grid-wrapper">
+      <div class="mines-grid" id="minesGrid" role="grid" aria-label="5 by 5 Mines Prediction Grid"></div>
+      <div class="grid-status" id="gridStatus">
+        Ready &mdash; Enter a seed and tap <strong>Predict Mines</strong>
+      </div>
+    </section>
+
+    <!-- Join Social Buttons -->
+    <section class="join-section">
+      <a
+        href="https://t.me/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-telegram"
+      >
+        <!-- Telegram SVG Icon -->
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+        </svg>
+        <span>Join Telegram</span>
+      </a>
+
+      <a
+        href="https://www.youtube.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-youtube"
+      >
+        <!-- YouTube SVG Icon -->
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+        </svg>
+        <span>Join YouTube</span>
+      </a>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      ⚡ Created by Fun Education
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const TOTAL_TILES = 25;
+      const SAFE_COUNT = 5;
+
+      const minesGrid = document.getElementById("minesGrid");
+      const platformSelect = document.getElementById("platformSelect");
+      const activePlatformLabel = document.getElementById("activePlatformLabel");
+      const seedInput = document.getElementById("seedInput");
+      const predictBtn = document.getElementById("predictBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const gridStatus = document.getElementById("gridStatus");
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+
+      let revealTimeouts = [];
+
+      // -----------------------------------
+      // 1. Initialize 5x5 Grid (25 Tiles)
+      // -----------------------------------
+      function buildGrid() {
+        minesGrid.innerHTML = "";
+        for (let i = 0; i < TOTAL_TILES; i++) {
+          const tile = document.createElement("div");
+          tile.className = "tile";
+          tile.setAttribute("role", "gridcell");
+          tile.setAttribute("aria-label", `Tile ${i + 1}`);
+          minesGrid.appendChild(tile);
+        }
+      }
+
+      // -----------------------------------
+      // 2. Seeded PRNG (xmur3 + mulberry32)
+      // -----------------------------------
+      function xmur3(str) {
+        let h = 1779033703 ^ str.length;
+        for (let i = 0; i < str.length; i++) {
+          h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+          h = (h << 13) | (h >>> 19);
+        }
+        return function () {
+          h = Math.imul(h ^ (h >>> 16), 2246822507);
+          h = Math.imul(h ^ (h >>> 13), 3266489909);
+          return (h ^= h >>> 16) >>> 0;
+        };
+      }
+
+      function mulberry32(seed) {
+        return function () {
+          let t = (seed += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getRandomGenerator(seedText, platformName) {
+        if (!seedText) {
+          return Math.random;
+        }
+        const combinedSeed = `${platformName}::${seedText}`;
+        const seedFn = xmur3(combinedSeed);
+        return mulberry32(seedFn());
+      }
+
+      // -----------------------------------
+      // 3. Reset & Predict Logic
+      // -----------------------------------
+      function clearPendingAnimations() {
+        revealTimeouts.forEach((id) => clearTimeout(id));
+        revealTimeouts = [];
+      }
+
+      function resetGrid() {
+        clearPendingAnimations();
+        minesGrid.classList.remove("active-glow");
+        const tiles = minesGrid.querySelectorAll(".tile");
+        tiles.forEach((tile) => {
+          tile.className = "tile";
+          tile.innerHTML = "";
+        });
+        gridStatus.innerHTML =
+          'Grid cleared &mdash; Enter a seed and tap <strong>Predict Mines</strong>';
+      }
+
+      function runPrediction() {
+        clearPendingAnimations();
+
+        const platform = platformSelect.value;
+        const seedVal = seedInput.value.trim();
+        const rng = getRandomGenerator(seedVal, platform);
+
+        // Create index array [0..24] and Fisher-Yates shuffle
+        const indices = Array.from({ length: TOTAL_TILES }, (_, idx) => idx);
+        for (let i = indices.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+
+        const safeSet = new Set(indices.slice(0, SAFE_COUNT));
+        const tiles = minesGrid.querySelectorAll(".tile");
+
+        // Reset before revealing
+        tiles.forEach((tile) => {
+          tile.className = "tile";
+          tile.innerHTML = "";
+        });
+
+        minesGrid.classList.add("active-glow");
+
+        // Staggered pop & glow reveal
+        tiles.forEach((tile, idx) => {
+          const timeoutId = setTimeout(() => {
+            const isSafe = safeSet.has(idx);
+            tile.classList.add("revealed", isSafe ? "safe" : "unsafe");
+            tile.innerHTML = `<span class="tile-icon">${isSafe ? "💎" : "💥"}</span>`;
+          }, idx * 22);
+          revealTimeouts.push(timeoutId);
+        });
+
+        const seedLabel = seedVal ? `Seed: "${escapeHtml(seedVal)}"` : "Random Seed";
+        gridStatus.innerHTML = `<strong class="safe-txt">5 Safe (💎)</strong> &bull; <strong class="mine-txt">20 Mines (💥)</strong> &bull; ${seedLabel}`;
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // -----------------------------------
+      // 4. Platform Selector & Events
+      // -----------------------------------
+      platformSelect.addEventListener("change", () => {
+        activePlatformLabel.textContent = platformSelect.value;
+      });
+
+      predictBtn.addEventListener("click", runPrediction);
+      resetBtn.addEventListener("click", resetGrid);
+
+      seedInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          runPrediction();
+        }
+      });
+
+      // -----------------------------------
+      // 5. Light / Dark Mode Toggle
+      // -----------------------------------
+      themeToggleBtn.addEventListener("click", () => {
+        const htmlEl = document.documentElement;
+        const isDark = htmlEl.getAttribute("data-theme") === "dark";
+        const nextTheme = isDark ? "light" : "dark";
+        htmlEl.setAttribute("data-theme", nextTheme);
+        themeToggleBtn.textContent = nextTheme === "dark" ? "🌙" : "☀️";
+      });
+
+      // -----------------------------------
+      // 6. Subtle Animated Particle Canvas
+      // -----------------------------------
+      const canvas = document.getElementById("particleCanvas");
+      const ctx = canvas.getContext("2d");
+      let particles = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function initParticles() {
+        const count = Math.min(45, Math.floor((window.innerWidth * window.innerHeight) / 24000));
+        particles = Array.from({ length: count }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2.2 + 0.8,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          alpha: Math.random() * 0.45 + 0.15,
+        }));
+      }
+
+      function animateParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const rgb = getComputedStyle(document.documentElement)
+          .getPropertyValue("--particle-color")
+          .trim() || "56, 189, 248";
+
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rgb}, ${p.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(animateParticles);
+      }
+
+      window.addEventListener("resize", () => {
+        resizeCanvas();
+        initParticles();
+      });
+
+      // Boot
+      buildGrid();
+      resizeCanvas();
+      initParticles();
+      animateParticles();
+    })();
+  </script>
+</body>
+</html>
